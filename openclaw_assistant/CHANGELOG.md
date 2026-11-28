@@ -2,6 +2,17 @@
 
 All notable changes to the OpenClaw Assistant Home Assistant Add-on will be documented in this file.
 
+## [0.5.98-casa1] - 2026-11-28 (fork fpizzo20)
+
+Fork irrobustito basato su upstream v0.5.98. Dettagli in `CASA.md`.
+
+- `host_network: false`, mappe solo `addon_config:rw`, terminale disattivato di default.
+- Rimosse opzioni `router_ssh_*` e `persist_brew_tools`.
+- Dockerfile: rimossi Homebrew (`curl | bash` di HEAD) e `node-llama-cpp`;
+  verifica sha256 di ttyd 1.7.7; `pnpm` fissato a 12.20.0.
+- run.sh: disabilitato `npm install -g openclaw@...` automatico all'avvio;
+  URL MCP `http://homeassistant:8123/api/mcp`.
+
 ## [Unreleased]
 
 ### Added

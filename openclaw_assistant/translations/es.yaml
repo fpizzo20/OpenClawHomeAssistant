@@ -23,18 +23,6 @@ configuration:
     name: Proxy HTTP de salida
     description: Opcional - URL de proxy para solicitudes HTTP/HTTPS salientes (ejemplo - http://192.168.2.1:3128)
   
-  router_ssh_host:
-    name: Host SSH del router
-    description: Opcional - Nombre de host SSH o dirección IP del router/firewall
-  
-  router_ssh_user:
-    name: Usuario SSH del router
-    description: Opcional - Nombre de usuario SSH del router/firewall
-  
-  router_ssh_key_path:
-    name: Ruta de clave SSH del router
-    description: Ruta a la clave privada SSH para acceso al router (predeterminado - /data/keys/router_ssh)
-  
   clean_session_locks_on_start:
     name: Limpiar bloqueos de sesión al iniciar
     description: Limpiar archivos de bloqueo de sesión obsoletos dejados después de fallos/reinicios cuando se inicia el complemento
@@ -47,10 +35,6 @@ configuration:
     name: Conservar habilidades globales de npm
     description: Cuando está activado, guarda las habilidades npm instaladas por el usuario y los paquetes globales en /config/.node_global para que sobrevivan a reconstrucciones del complemento. Por defecto está desactivado para mantener pequeñas las copias de seguridad de Home Assistant.
 
-  persist_brew_tools:
-    name: Conservar herramientas de Homebrew
-    description: Cuando está activado, guarda Homebrew y las herramientas CLI instaladas con brew en /config/.linuxbrew para que sobrevivan a reconstrucciones del complemento. Por defecto está desactivado para mantener pequeñas las copias de seguridad de Home Assistant.
-  
   gateway_mode:
     name: Modo del Gateway
     description: Modo de operación del Gateway - local (ejecutar gateway localmente, recomendado) o remote (conectar a un gateway remoto)

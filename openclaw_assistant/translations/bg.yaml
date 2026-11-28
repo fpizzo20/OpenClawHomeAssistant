@@ -23,18 +23,6 @@ configuration:
     name: Изходящ HTTP прокси
     description: Опционално - URL на прокси за изходящи HTTP/HTTPS заявки (пример - http://192.168.2.1:3128)
   
-  router_ssh_host:
-    name: SSH хост на рутер
-    description: Опционално - SSH име на хост или IP адрес на рутер/защитна стена
-  
-  router_ssh_user:
-    name: SSH потребител на рутер
-    description: Опционално - SSH потребителско име за рутер/защитна стена
-  
-  router_ssh_key_path:
-    name: Път до SSH ключ на рутер
-    description: Път до SSH частен ключ за достъп до рутер (по подразбиране - /data/keys/router_ssh)
-  
   clean_session_locks_on_start:
     name: Изчистване на заключвания при стартиране
     description: Изчистване на остарели заключващи файлове на сесии след срив/рестарт при стартиране на добавката
@@ -47,10 +35,6 @@ configuration:
     name: Запазване на npm глобални умения
     description: Когато е ВКЛ., съхранява инсталираните от потребителя npm умения и глобални пакети в /config/.node_global, за да оцелеят при преизграждане на добавката. По подразбиране е ИЗКЛ. за по-малки HA архиви.
 
-  persist_brew_tools:
-    name: Запазване на Homebrew инструменти
-    description: Когато е ВКЛ., съхранява Homebrew и инсталираните с brew CLI инструменти в /config/.linuxbrew, за да оцелеят при преизграждане на добавката. По подразбиране е ИЗКЛ. за по-малки HA архиви.
-  
   gateway_mode:
     name: Режим на Gateway
     description: Режим на работа на Gateway - local (локално изпълнение на gateway, препоръчително) или remote (свързване към отдалечен gateway)

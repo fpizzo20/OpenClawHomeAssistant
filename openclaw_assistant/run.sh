@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Ensure Homebrew and brew-installed binaries are in PATH
-# This is needed for OpenClaw skills that depend on CLI tools (gemini, aider, etc.)
-export PATH="/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:${PATH}"
+# casa: Homebrew non e' piu' presente nell'immagine; nessuna modifica al PATH.
 
 # Home Assistant add-on options are usually rendered to /data/options.json
 OPTIONS_FILE="/data/options.json"
@@ -44,16 +42,12 @@ fi
 echo "DEBUG: enable_terminal config value: '$ENABLE_TERMINAL'"
 echo "DEBUG: terminal_port config value: '$TERMINAL_PORT' (validated)"
 
-# Generic router SSH settings
-ROUTER_HOST=$(jq -r '.router_ssh_host // empty' "$OPTIONS_FILE")
-ROUTER_USER=$(jq -r '.router_ssh_user // empty' "$OPTIONS_FILE")
-ROUTER_KEY=$(jq -r '.router_ssh_key_path // "/data/keys/router_ssh"' "$OPTIONS_FILE")
+# casa: opzioni router SSH (router_ssh_*) rimosse.
 
 # Optional: allow disabling lock cleanup if you ever need to debug
 CLEAN_LOCKS_ON_START=$(read_json_bool clean_session_locks_on_start true)
 CLEAN_LOCKS_ON_EXIT=$(read_json_bool clean_session_locks_on_exit true)
 PERSIST_NODE_GLOBAL=$(read_json_bool persist_node_global false)
-PERSIST_BREW_TOOLS=$(read_json_bool persist_brew_tools false)
 
 # Gateway configuration
 GATEWAY_MODE=$(jq -r '.gateway_mode // "local"' "$OPTIONS_FILE")
@@ -180,7 +174,7 @@ fi
 
 if [ "$EFFECTIVE_PROFILE" = "low" ]; then
   echo "NOTICE: Low-resource profile active. The heaviest optional components are"
-  echo "NOTICE: Chromium (browser automation) and node-llama-cpp (local embeddings)."
+  echo "NOTICE: Chromium (browser automation). casa: node-llama-cpp non incluso."
   if [ "$RESOURCE_PROFILE" != "low" ]; then
     echo "NOTICE: Set resource_profile=low explicitly to also disable browser automation"
     echo "NOTICE: in OpenClaw, or disable it yourself with: openclaw config set browser.enabled false"
@@ -489,50 +483,8 @@ elif [ "$GW_ENV_VARS_TYPE" != "null" ]; then
   echo "WARN: Invalid gateway_env_vars format in add-on options (expected list, string or object), skipping"
 fi
 
-# ------------------------------------------------------------------------------
-# Optional persistence for Linuxbrew/Homebrew across Docker image rebuilds.
-# When enabled, sync /home/linuxbrew/.linuxbrew to /config/.linuxbrew so
-# brew-installed CLI tools survive image updates. Disabled by default to keep
-# Home Assistant backups smaller.
-# ------------------------------------------------------------------------------
-IMAGE_BREW_DIR="/home/linuxbrew/.linuxbrew"
-PERSISTENT_BREW_DIR="/config/.linuxbrew"
-
-if [ "$PERSIST_BREW_TOOLS" = "true" ] || [ "$PERSIST_BREW_TOOLS" = "1" ]; then
-  if [ -d "$IMAGE_BREW_DIR" ] && [ ! -L "$IMAGE_BREW_DIR" ]; then
-    # Image has a real Homebrew install — sync to persistent storage
-    if [ -d "$PERSISTENT_BREW_DIR" ]; then
-      # Persistent copy exists: sync new/updated files from image (upgrades),
-      # but preserve user-installed packages already in persistent storage.
-      if command -v rsync >/dev/null 2>&1; then
-        rsync -a --update "$IMAGE_BREW_DIR/" "$PERSISTENT_BREW_DIR/" 2>/dev/null || true
-      else
-        cp -ru "$IMAGE_BREW_DIR/"* "$PERSISTENT_BREW_DIR/" 2>/dev/null || true
-      fi
-      echo "INFO: Synced Homebrew updates to persistent storage"
-    else
-      # First time: copy entire Homebrew install to persistent storage
-      cp -a "$IMAGE_BREW_DIR" "$PERSISTENT_BREW_DIR" 2>/dev/null || true
-      echo "INFO: Copied Homebrew to persistent storage at $PERSISTENT_BREW_DIR"
-    fi
-    # Replace image dir with symlink to persistent copy
-    rm -rf "$IMAGE_BREW_DIR"
-    ln -sf "$PERSISTENT_BREW_DIR" "$IMAGE_BREW_DIR"
-  elif [ -L "$IMAGE_BREW_DIR" ]; then
-    echo "INFO: Homebrew already linked to persistent storage"
-  elif [ -d "$PERSISTENT_BREW_DIR" ]; then
-    # Image doesn't have Homebrew (failed install?) but persistent copy exists
-    mkdir -p "$(dirname "$IMAGE_BREW_DIR")"
-    ln -sf "$PERSISTENT_BREW_DIR" "$IMAGE_BREW_DIR"
-    echo "INFO: Restored Homebrew symlink from persistent storage"
-  else
-    echo "INFO: Homebrew not available (install may have failed during image build)"
-  fi
-  echo "INFO: persist_brew_tools=true; brew-installed tools will survive add-on rebuilds."
-else
-  warn_legacy_persistent_dir "$PERSISTENT_BREW_DIR" "Homebrew data"
-  echo "INFO: persist_brew_tools=false; Homebrew installs stay ephemeral and excluded from HA backups."
-fi
+# casa: Homebrew rimosso; nessuna persistenza /config/.linuxbrew.
+warn_legacy_persistent_dir "/config/.linuxbrew" "Homebrew data (non piu' usato in casa)"
 
 # Back-compat: some docs/scripts assume /data; point it at /config.
 if [ ! -e /data ]; then
@@ -721,13 +673,9 @@ fi
 # This add-on intentionally does NOT create/patch /config/.openclaw/openclaw.json.
 # ------------------------------------------------------------------------------
 
-# Convenience info for later (router SSH access path & HA token file)
+# Convenience info for later (HA token file). casa: niente router SSH.
 cat > /config/CONNECTION_NOTES.txt <<EOF
 Home Assistant token (if set): /config/secrets/homeassistant.token
-Router SSH (generic):
-  host=${ROUTER_HOST}
-  user=${ROUTER_USER}
-  key=${ROUTER_KEY}
 EOF
 
 
@@ -801,7 +749,7 @@ version_is_less_than() {
 
 repair_runtime_version_mismatch() {
   local config_path="/config/.openclaw/openclaw.json"
-  local runtime_version persisted_version refreshed_version
+  local runtime_version persisted_version
 
   if [ ! -f "$config_path" ]; then
     return 0
@@ -834,16 +782,10 @@ PY
   fi
 
   echo "WARN: Persisted OpenClaw config was last written by newer version $persisted_version, but bundled runtime is $runtime_version."
-  echo "WARN: Attempting one-time runtime repair so the gateway can start after add-on rebuilds or Home Assistant OS updates."
-
-  if npm install -g "openclaw@${persisted_version}" >/tmp/openclaw-runtime-repair.log 2>&1; then
-    refreshed_version="$(get_openclaw_version)"
-    echo "INFO: OpenClaw runtime repair succeeded (${runtime_version} -> ${refreshed_version:-$persisted_version})."
-    return 0
-  fi
-
-  echo "ERROR: Automatic runtime repair failed; startup will continue with bundled OpenClaw $runtime_version."
-  echo "ERROR: Review /tmp/openclaw-runtime-repair.log and rerun 'openclaw update' or 'npm install -g openclaw@${persisted_version}' once connectivity is available."
+  # casa: niente `npm install -g openclaw@<versione>` automatico all'avvio
+  # (scaricherebbe da npm codice non revisionato). Si prosegue con la versione
+  # inclusa nell'immagine; per cambiare versione si aggiorna il fork.
+  echo "WARN: casa: riparazione automatica disabilitata; si prosegue con OpenClaw $runtime_version incluso nell'immagine."
   return 0
 }
 
@@ -1149,17 +1091,14 @@ fi
 # ------------------------------------------------------------------------------
 if [ "$AUTO_CONFIGURE_MCP" = "true" ] && [ -n "$HA_TOKEN" ]; then
   if command -v mcporter >/dev/null 2>&1; then
-    # Detect HA API URL. This add-on runs with host_network: true, so the
-    # container is not on the Supervisor bridge network and the `supervisor`
-    # hostname normally does not resolve — registering that URL would silently
-    # produce a dead MCP server. Prefer the host's Home Assistant on localhost
-    # and only use the Supervisor proxy when it actually resolves.
+    # casa: host_network: false, quindi il container e' sulla rete interna
+    # hassio e Home Assistant Core e' raggiungibile come `homeassistant:8123`.
+    # Il proxy `supervisor/core` richiede homeassistant_api (disabilitato) e
+    # localhost:8123 non esiste fuori dalla rete host.
     if [ -n "$HA_BASE_URL" ]; then
       MCP_HA_URL="${HA_BASE_URL%/}/api/mcp"
-    elif [ -n "${SUPERVISOR_TOKEN:-}" ] && getent hosts supervisor >/dev/null 2>&1; then
-      MCP_HA_URL="http://supervisor/core/api/mcp"
     else
-      MCP_HA_URL="http://localhost:8123/api/mcp"
+      MCP_HA_URL="http://homeassistant:8123/api/mcp"
     fi
     MCP_FLAG="/config/.openclaw/.mcp_ha_configured"
     MCP_TOKEN_HASH=$(printf '%s' "$HA_TOKEN" | sha256sum | cut -d' ' -f1)

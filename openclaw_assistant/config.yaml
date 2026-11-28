@@ -1,8 +1,8 @@
-name: OpenClaw Assistant
-version: "0.5.98"
+name: OpenClaw (casa)
+version: "0.5.98-casa1"
 slug: openclaw_assistant
-description: Run OpenClaw Assistant (OpenClaw-compatible) as a Home Assistant add-on.
-url: https://github.com/techartdev/OpenClawHomeAssistant
+description: Fork irrobustito (casa) di OpenClaw Assistant v0.5.98 - niente host network, niente Homebrew, niente router SSH.
+url: https://github.com/fpizzo20/OpenClawHomeAssistant
 arch:
   - amd64
   - aarch64
@@ -12,7 +12,9 @@ boot: auto
 init: false
 hassio_api: false
 homeassistant_api: false
-host_network: true
+# casa: rete bridge (hassio) invece della rete host. Ingress funziona comunque
+# (il Supervisor raggiunge 48099 sulla rete interna da 172.30.32.2).
+host_network: false
 
 # Home Assistant Ingress (UI inside the add-on page)
 ingress: true
@@ -29,10 +31,9 @@ watchdog: tcp://[HOST]:48099
 # tooling from the add-on backup. Patterns are matched against the full path
 # of each item; a matching directory is skipped without descending into it.
 # NOTE: restoring a backup replaces /config wholesale, so anything listed here
-# is NOT restored and must be reinstalled (brew/npm tools) or is rebuilt on
+# is NOT restored and must be reinstalled (npm tools) or is rebuilt on
 # demand (caches). User data, skills, agents and secrets are never excluded.
 backup_exclude:
-  - ".linuxbrew"      # Homebrew install + cellar (persist_brew_tools)
   - ".node_global"    # npm/pnpm global installs (persist_node_global)
   - ".npm"            # npm download cache
   - ".cache"          # generic tool caches (Chromium, build artifacts)
@@ -41,13 +42,11 @@ backup_exclude:
 
 map:
   - addon_config:rw
-  - share:rw
-  - media:rw
 options:
-  timezone: "Europe/Sofia"
+  timezone: "Europe/Rome"
 
   # Enable web terminal inside Home Assistant (Ingress) via ttyd
-  enable_terminal: true
+  enable_terminal: false
 
   # Terminal port (change if 7681 conflicts with another service)
   terminal_port: 7681
@@ -64,13 +63,6 @@ options:
   # Example: "http://192.168.2.1:3128"
   http_proxy: ""
 
-  # Optional: Router SSH defaults (leave empty if you don't need router automation)
-  # This is a generic SSH configuration intended for a router/firewall or any network device
-  # reachable from inside the HA host LAN.
-  router_ssh_host: ""
-  router_ssh_user: ""
-  router_ssh_key_path: "/data/keys/router_ssh"
-
   # Cleanup stale session lock files left after crashes/restarts
   clean_session_locks_on_start: true
   clean_session_locks_on_exit: true
@@ -78,7 +70,6 @@ options:
   # Persist heavy optional tooling across add-on rebuilds.
   # Disabled by default to keep Home Assistant backups small.
   persist_node_global: false
-  persist_brew_tools: false
 
   # Gateway mode:
   # - local: Run gateway locally (recommended for most users)
@@ -200,14 +191,9 @@ schema:
   homeassistant_token: str?
   http_proxy: str?
 
-  router_ssh_host: str
-  router_ssh_user: str
-  router_ssh_key_path: str
-
   clean_session_locks_on_start: bool?
   clean_session_locks_on_exit: bool?
   persist_node_global: bool?
-  persist_brew_tools: bool?
   gateway_mode: list(local|remote)?
   gateway_remote_url: str?
   gateway_bind_mode: list(loopback|lan|tailnet)?

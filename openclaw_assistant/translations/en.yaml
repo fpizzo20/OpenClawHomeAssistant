@@ -23,18 +23,6 @@ configuration:
     name: Outbound HTTP Proxy
     description: Optional - Proxy URL for outbound HTTP/HTTPS requests (example - http://192.168.2.1:3128)
   
-  router_ssh_host:
-    name: Router SSH Host
-    description: Optional - Router/firewall SSH hostname or IP address
-  
-  router_ssh_user:
-    name: Router SSH User
-    description: Optional - Router/firewall SSH username
-  
-  router_ssh_key_path:
-    name: Router SSH Key Path
-    description: Path to SSH private key for router access (default - /data/keys/router_ssh)
-  
   clean_session_locks_on_start:
     name: Clean Session Locks on Start
     description: Cleanup stale session lock files left after crashes/restarts when add-on starts
@@ -47,10 +35,6 @@ configuration:
     name: Persist npm Global Skills
     description: When ON, store user-installed npm skills and global packages under /config/.node_global so they survive add-on rebuilds. Default OFF to keep Home Assistant backups smaller.
 
-  persist_brew_tools:
-    name: Persist Homebrew Tools
-    description: When ON, store Homebrew and brew-installed CLI tools under /config/.linuxbrew so they survive add-on rebuilds. Default OFF to keep Home Assistant backups smaller.
-  
   gateway_mode:
     name: Gateway Mode
     description: Gateway operation mode - local (run gateway locally, recommended) or remote (connect to a remote gateway)

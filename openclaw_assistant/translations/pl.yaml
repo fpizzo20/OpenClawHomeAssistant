@@ -23,18 +23,6 @@ configuration:
     name: Wychodzący proxy HTTP
     description: Opcjonalnie - URL proxy dla wychodzących żądań HTTP/HTTPS (przykład - http://192.168.2.1:3128)
   
-  router_ssh_host:
-    name: Host SSH routera
-    description: Opcjonalnie - nazwa hosta SSH routera/firewalla lub adres IP
-  
-  router_ssh_user:
-    name: Użytkownik SSH routera
-    description: Opcjonalnie - nazwa użytkownika SSH routera/firewalla
-  
-  router_ssh_key_path:
-    name: Ścieżka klucza SSH routera
-    description: Ścieżka do klucza prywatnego SSH dla dostępu do routera (domyślnie - /data/keys/router_ssh)
-  
   clean_session_locks_on_start:
     name: Wyczyść blokady sesji przy starcie
     description: Usuń przestarzałe pliki blokad sesji pozostawione po awariach/restartach gdy dodatek się uruchamia
@@ -47,10 +35,6 @@ configuration:
     name: Zachowuj globalne umiejętności npm
     description: Po włączeniu zapisuje umiejętności npm instalowane przez użytkownika i pakiety globalne w /config/.node_global, aby przetrwały przebudowę dodatku. Domyślnie wyłączone, aby kopie zapasowe Home Assistant były mniejsze.
 
-  persist_brew_tools:
-    name: Zachowuj narzędzia Homebrew
-    description: Po włączeniu zapisuje Homebrew i narzędzia CLI instalowane przez brew w /config/.linuxbrew, aby przetrwały przebudowę dodatku. Domyślnie wyłączone, aby kopie zapasowe Home Assistant były mniejsze.
-  
   gateway_remote_url:
     name: URL zdalnego Gateway
     description: Adres WebSocket zdalnego gateway używany gdy Gateway Mode = Remote (przykład - ws://192.168.1.20:18789 lub wss://gateway.example.com:443)

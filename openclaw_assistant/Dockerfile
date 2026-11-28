@@ -5,7 +5,7 @@ FROM ${BUILD_FROM}
 # that occur on Alpine (e.g. clipboard, node-llama-cpp).
 
 # Install base packages (without nodejs/npm - we'll get Node 24 from NodeSource)
-# build-essential provides gcc/cc needed by Homebrew for OpenClaw's brew-managed dependencies
+# build-essential: toolchain per eventuali moduli nativi npm (casa: Homebrew rimosso)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash \
     git \
@@ -58,13 +58,20 @@ RUN mkdir -p /etc/apt/keyrings \
 ARG TARGETARCH
 RUN ARCH=$(echo ${TARGETARCH:-$(dpkg --print-architecture)} | sed 's|arm64|aarch64|;s|arm/v7|armhf|;s|armv7|armhf|;s|amd64|x86_64|') \
     && echo "Downloading ttyd for arch: ${ARCH}" \
+    && case "${ARCH}" in \
+         x86_64)  TTYD_SHA256=8a217c968aba172e0dbf3f34447218dc015bc4d5e59bf51db2f2cd12b7be4f55 ;; \
+         aarch64) TTYD_SHA256=b38acadd89d1d396a0f5649aa52c539edbad07f4bc7348b27b4f4b7219dd4165 ;; \
+         armhf)   TTYD_SHA256=8240c8438b68d3b10b0e1a4e7c914d70fca6a7606b516f40bf40adfa1044d801 ;; \
+         *) echo "ttyd: architettura non supportata ${ARCH}" && exit 1 ;; \
+       esac \
     && curl -fsSL "https://github.com/tsl0922/ttyd/releases/download/1.7.7/ttyd.${ARCH}" -o /usr/local/bin/ttyd \
+    && echo "${TTYD_SHA256}  /usr/local/bin/ttyd" | sha256sum -c - \
     && chmod +x /usr/local/bin/ttyd
 
 RUN node -v && npm -v
 
-# Install pnpm globally (required by some OpenClaw skills like clawhub)
-RUN npm install -g pnpm && pnpm -v
+# Install pnpm globally (casa: versione fissata)
+RUN npm install -g pnpm@12.20.0 && pnpm -v
 
 # Install Chromium for website automation tasks
 # Includes necessary dependencies for headless browser operation
@@ -74,54 +81,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Homebrew (Linuxbrew) for OpenClaw skill dependencies
-# Homebrew is optional - some skills need CLI tools like gemini, aider, etc.
-# NOTE: Homebrew requires CPU with SSSE3 support (Intel Core 2 or newer, ~2006+)
-# If installation fails (e.g., older CPUs), the add-on will still work but some skills may not install
-ENV HOMEBREW_NO_AUTO_UPDATE=1 \
-    HOMEBREW_NO_INSTALL_CLEANUP=1 \
-    HOMEBREW_NO_ANALYTICS=1
-
-RUN useradd -m -s /bin/bash linuxbrew \
-    && mkdir -p /home/linuxbrew/.linuxbrew \
-    && chown -R linuxbrew:linuxbrew /home/linuxbrew
-
-USER linuxbrew
-RUN /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || \
-    (echo "WARNING: Homebrew installation failed (likely unsupported CPU - requires SSSE3). Some skills may not work." && exit 0)
-RUN if [ -d /home/linuxbrew/.linuxbrew/Homebrew ]; then \
-    cd /home/linuxbrew/.linuxbrew/Homebrew && \
-    git config --global --add safe.directory /home/linuxbrew/.linuxbrew/Homebrew && \
-    /home/linuxbrew/.linuxbrew/bin/brew update --force || true; \
-    fi
-USER root
-
-# Add Homebrew to PATH for all users (wrapper comes first to intercept root calls)
-# PATH is set even if brew failed - wrapper will handle missing brew gracefully
-ENV PATH="/usr/local/bin:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:${PATH}"
-
-# Copy brew wrapper that allows root to run brew by delegating to linuxbrew user
-COPY brew-wrapper.sh /usr/local/bin/brew
-RUN chmod +x /usr/local/bin/brew
-
-# Verify brew is available and install gcc (needed for compiling some brew packages)
-# Skip if brew installation failed
-USER linuxbrew
-RUN if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then \
-    /home/linuxbrew/.linuxbrew/bin/brew --version && \
-    /home/linuxbrew/.linuxbrew/bin/brew install gcc || true; \
-    else \
-    echo "Skipping gcc installation - Homebrew not available"; \
-    fi
-USER root
+# casa: Homebrew rimosso (upstream eseguiva `curl | bash` dello script HEAD di
+# Homebrew + `brew update` + `brew install gcc`, tutto non fissato).
+ENV PATH="/usr/local/bin:${PATH}"
 
 # Install OpenClaw globally.
-# Bundle node-llama-cpp so the default local memory/embeddings provider works
-# in HAOS without requiring manual npm installs in /usr/lib.
+# casa: node-llama-cpp rimosso (niente modelli/embeddings locali).
 # Bundle mcporter so Home Assistant MCP auto-configuration works out of the box.
 # The image now ships Node 24, so use the current mcporter line.
 RUN npm config set fund false && npm config set audit false \
-    && npm install -g openclaw@2026.11.4 node-llama-cpp@3.18.1 mcporter@0.12.3
+    && npm install -g openclaw@2026.11.4 mcporter@0.12.3
 
 # Shell aliases and color options for interactive use
 RUN tee -a /etc/bash.bashrc <<'EOF'
